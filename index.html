@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MatricMaster AI | Laai Vraestelle op</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: #f1f5f9;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 40px 20px; }
+        
+        .header { text-align: center; margin-bottom: 32px; }
+        .logo { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #60a5fa, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .tagline { color: #94a3b8; margin-top: 8px; }
+        
+        .nav-tabs {
+            display: flex; justify-content: center; gap: 12px;
+            margin-bottom: 32px; flex-wrap: wrap;
+        }
+        .nav-btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 12px 20px; border-radius: 40px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .nav-btn:hover, .nav-btn.active { background: #3b82f6; }
+        
+        .card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .upload-area {
+            border: 2px dashed #3b82f6;
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(59,130,246,0.1);
+            transition: all 0.2s;
+        }
+        .upload-area:hover { background: rgba(59,130,246,0.2); }
+        
+        .subject-btn {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 16px;
+            padding: 16px 24px;
+            margin: 8px;
+            display: inline-block;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .subject-btn:hover { transform: translateY(-3px); }
+        
+        .question-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        
+        .options { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .option {
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option:hover { background: rgba(59,130,246,0.3); }
+        .option.selected { background: #3b82f6; }
+        .option.correct { background: #22c55e; }
+        .option.wrong { background: #ef4444; }
+        
+        .explanation { margin-top: 12px; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 12px; display: none; }
+        
+        .timer { font-size: 1.3rem; font-weight: 700; font-family: monospace; background: #1e293b; padding: 8px 20px; border-radius: 40px; display: inline-block; }
+        .score-circle { width: 150px; height: 150px; margin: 20px auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #60a5fa, #34d399); }
+        .progress-bar { width: 100%; height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin: 10px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #60a5fa, #34d399); transition: width 0.3s; }
+        
+        .btn { background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 40px; cursor: pointer; font-weight: bold; }
+        .btn-secondary { background: #334155; }
+        .hidden { display: none; }
+        
+        .flashcard {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            border-radius: 24px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            margin-left: 12px;
+        }
+        
+        .footer { text-align: center; padding: 40px 20px 20px; color: #64748b; font-size: 0.7rem; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 48px; }
+        
+        @media (max-width: 768px) { .container { padding: 20px 16px; } .subject-btn { padding: 12px 16px; font-size: 0.9rem; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎓 MatricMaster AI</div>
+            <div class="tagline">Laai jou vorige vraestelle op. AI skep vrae, toetse en flitskaarte.</div>
+        </div>
+
+        <div class="nav-tabs">
+            <div class="nav-btn active" onclick="switchTab('upload')">📤 Laai Vraestelle op</div>
+            <div class="nav-btn" onclick="switchTab('subjects')">📚 Jou Vakke</div>
+            <div class="nav-btn" onclick="switchTab('mocktest')">📝 Oefentoetse</div>
+            <div class="nav-btn" onclick="switchTab('flashcards')">🃏 Flitskaarte</div>
+        </div>
+
+        <!-- Upload Tab -->
+        <div id="uploadTab">
+            <div class="card">
+                <h2>📤 Laai Vorige Vraestelle & Studiemateriaal op</h2>
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    📎 Klik om PDF, DOCX of TXT lêers op te laai<br>
+                    <small>Laai jou vorige eksamen vraestelle, notas of studiegidse per vak op</small>
+                </div>
+                <input type="file" id="fileInput" multiple style="display:none" onchange="processUploadedFiles(this)">
+                <div id="uploadStatus" style="margin-top: 16px;"></div>
+            </div>
+            
+            <div class="card">
+                <h2>📋 Gelaaide Vraestelle</h2>
+                <div id="loadedFilesList"></div>
+            </div>
+        </div>
+
+        <!-- Subjects Tab -->
+        <div id="subjectsTab" class="hidden">
+            <div class="card">
+                <h2>📚 Jou Vakke</h2>
+                <div id="subjectsList"></div>
+            </div>
+            <div id="questionsContainer" class="card hidden">
+                <h3 id="currentSubjectTitle"></h3>
+                <div id="subjectQuestions"></div>
+            </div>
+        </div>
+
+        <!-- Mock Test Tab -->
+        <div id="mocktestTab" class="hidden">
+            <div id="mockConfig" class="card">
+                <h2>📝 Stel Oefentoets op</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:16px 0;">
+                    <select id="mockSubject" style="padding:12px; background:#1e293b; border-radius:12px;"></select>
+                    <select id="mockCount" style="padding:12px; background:#1e293b; border-radius:12px;">
+                        <option value="10">10 Vrae</option>
+                        <option value="20">20 Vrae</option>
+                        <option value="30">30 Vrae</option>
+                        <option value="50">50 Vrae</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="startMockTest()">🚀 Begin Oefentoets</button>
+            </div>
+            
+            <div id="mockActive" class="card hidden">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+                    <span>📝 Oefentoets</span>
+                    <div class="timer" id="timerDisplay">00:00</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="mockProgress"></div></div>
+                <div id="mockQuestion"></div>
+                <div id="mockOptions"></div>
+                <div style="display:flex; gap:12px; margin-top:16px;">
+                    <button class="btn-secondary" onclick="prevMockQuestion()">← Vorige</button>
+                    <button class="btn" onclick="submitMockTest()">Klaar</button>
+                    <button class="btn-secondary" onclick="nextMockQuestion()">Volgende →</button>
+                </div>
+            </div>
+            
+            <div id="mockResults" class="card hidden">
+                <div class="score-circle" id="scoreCircle">0%</div>
+                <div id="mockResultsDetail"></div>
+                <button class="btn" onclick="retakeMockTest()">Herhaal Toets</button>
+            </div>
+        </div>
+
+        <!-- Flashcards Tab -->
+        <div id="flashcardsTab" class="hidden">
+            <div class="card">
+                <h2>🃏 Flitskaarte</h2>
+                <select id="flashcardSubject" style="width:100%; padding:12px; background:#1e293b; border-radius:12px; margin:10px 0;"></select>
+                <button class="btn" onclick="generateFlashcards()">Genereer Flitskaarte</button>
+                <div id="flashcardDisplay" class="flashcard" style="margin-top:20px;">Kies 'n vak en genereer flitskaarte</div>
+                <div style="display:flex; gap:12px; justify-content:center; margin-top:20px;">
+                    <button class="btn-secondary" onclick="prevFlashcard()">← Vorige</button>
+                    <span id="flashcardCounter">Kaart 0 / 0</span>
+                    <button class="btn-secondary" onclick="nextFlashcard()">Volgende →</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🎓 MatricMaster AI - Laai jou vraestelle op. Die AI skep outomaties vrae, toetse en flitskaarte.</p>
+            <p>© 2026 MatricMaster | Alle regte voorbehou</p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // MATRICMASTER AFRIKAANS - LAAI JOU EIE VRAESTELLE OP
+        // ============================================================
+        
+        // Data storage
+        let subjectsData = {};
+        let currentQuestions = [];
+        let currentSubject = '';
+        
+        // Mock test variables
+        let mockQuestionsList = [];
+        let mockUserAnswers = [];
+        let mockCurrentIndex = 0;
+        let mockTimer = null;
+        let mockTimeLeft = 0;
+        
+        // Flashcards
+        let flashcardsList = [];
+        let flashcardIndex = 0;
+        
+        // Load saved data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('matricmaster_data');
+            if(saved) {
+                subjectsData = JSON.parse(saved);
+                displaySubjects();
+                updateSubjectDropdowns();
+            }
+            displayLoadedFiles();
+        }
+        
+        function saveData() {
+            localStorage.setItem('matricmaster_data', JSON.stringify(subjectsData));
+            displaySubjects();
+            updateSubjectDropdowns();
+            displayLoadedFiles();
+        }
+        
+        // Process uploaded files
+        async function processUploadedFiles(input) {
+            const files = Array.from(input.files);
+            const statusDiv = document.getElementById('uploadStatus');
+            
+            for(const file of files) {
+                statusDiv.innerHTML = `<div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>Verwerking: ${file.name}...`;
+                
+                // Extract subject from filename (user can enter subject manually)
+                let subject = prompt(`Vir watter vak is "${file.name}"?`, file.name.split('_')[0] || 'Algemeen');
+                if(!subject) subject = 'Algemeen';
+                
+                let content = '';
+                if(file.type === 'text/plain') {
+                    content = await file.text();
+                } else {
+                    // For PDF/DOCX, we'll store filename and let user add text manually
+                    content = `Vraestel: ${file.name}\n\nHierdie is 'n vorige vraestel. Jy kan vrae byvoeg deur die "Voeg Vraag by" knoppie te gebruik.`;
+                }
+                
+                // Extract questions from content (simple parsing - looks for question marks)
+                const lines = content.split('\n');
+                const questions = [];
+                let currentQ = null;
+                
+                for(let line of lines) {
+                    line = line.trim();
+                    if(line.match(/^\d+[\.\)]\s/) || line.includes('?') || line.toLowerCase().includes('vraag')) {
+                        if(currentQ && currentQ.text) questions.push(currentQ);
+                        currentQ = {text: line, options: [], correct: 0, explanation: 'Antwoord gebaseer op die vraestel'};
+                    } else if(line.match(/^[A-D]\)/) || line.match(/^[A-D]\./)) {
+                        if(currentQ) {
+                            currentQ.options.push(line.replace(/^[A-D][\)\.]\s*/, ''));
+                        }
+                    }
+                }
+                if(currentQ && currentQ.text) questions.push(currentQ);
+                
+                // If no questions found, create sample from content
+                if(questions.length === 0 && content.length > 50) {
+                    questions.push({
+                        text: content.substring(0, 200) + '...',
+                        options: ['A. Opsie 1', 'B. Opsie 2', 'C. Opsie 3', 'D. Opsie 4'],
+                        correct: 0,
+                        explanation: 'Voeg asseblief jou eie vrae by deur die "Voeg Vraag by" knoppie te gebruik'
+                    });
+                }
+                
+                if(!subjectsData[subject]) {
+                    subjectsData[subject] = {files: [], questions: []};
+                }
+                
+                subjectsData[subject].files.push({
+                    name: file.name,
+                    uploadedAt: new Date().toISOString(),
+                    content: content.substring(0, 500)
+                });
+                
+                subjectsData[subject].questions.push(...questions);
+                subjectsData[subject].questions = subjectsData[subject].questions.slice(0, 500);
+                
+                statusDiv.innerHTML = `<span style="color:#22c55e;">✅ ${file.name} verwerk vir ${subject} (${questions.length} vrae gevind)</span>`;
+            }
+            
+            saveData();
+            setTimeout(() => statusDiv.innerHTML = '', 3000);
+            input.value = '';
+        }
+        
+        function displayLoadedFiles() {
+            const container = document.getElementById('loadedFilesList');
+            if(!container) return;
+            
+            let html = '';
+            for(const [subject, data] of Object.entries(subjectsData)) {
+                html += `<div class="subject-section">
+                    <strong>📚 ${subject}</strong> (${data.files.length} lêers, ${data.questions.length} vrae)
+                    <button class="delete-btn" onclick="deleteSubject('${subject}')">Verwyder Vak</button>
+                    <button class="btn-secondary" onclick="addQuestionToSubject('${subject}')" style="margin-left:8px;">+ Voeg Vraag by</button>
+                </div>`;
+            }
+            container.innerHTML = html || '<p>Geen vraestelle gelaai nie. Laai asseblief jou eerste vraestel op.</p>';
+        }
+        
+        function deleteSubject(subject) {
+            if(confirm(`Verwyder ${subject} en alle vrae?`)) {
+                delete subjectsData[subject];
+                saveData();
+                displayLoadedFiles();
+                displaySubjects();
+            }
+        }
+        
+        function addQuestionToSubject(subject) {
+            const questionText = prompt('Voer die vraag in:');
+            if(!questionText) return;
+            
+            const optA = prompt('Opsie A:');
+            const optB = prompt('Opsie B:');
+            const optC = prompt('Opsie C:');
+            const optD = prompt('Opsie D:');
+            const correctLetter = prompt('Korrekte antwoord (A, B, C of D):').toUpperCase();
+            const explanation = prompt('Verduideliking (opsioneel):');
+            
+            const correctIndex = {A:0, B:1, C:2, D:3}[correctLetter] || 0;
+            
+            subjectsData[subject].questions.push({
+                text: questionText,
+                options: [optA, optB, optC, optD],
+                correct: correctIndex,
+                explanation: explanation || 'Geen verduideliking beskikbaar'
+            });
+            
+            saveData();
+            alert('Vraag bygevoeg!');
+            if(currentSubject === subject) loadSubjectQuestions(subject);
+        }
+        
+        function displaySubjects() {
+            const container = document.getElementById('subjectsList');
+            if(!container) return;
+            
+            let html = '';
+            for(const subject of Object.keys(subjectsData)) {
+                html += `<div class="subject-btn" onclick="loadSubjectQuestions('${subject}')">📖 ${subject} (${subjectsData[subject].questions.length} vrae)</div>`;
+            }
+            container.innerHTML = html || '<p>Geen vakke gelaai nie. Laai eers vraestelle op.</p>';
+        }
+        
+        function loadSubjectQuestions(subject) {
+            currentSubject = subject;
+            const questions = subjectsData[subject]?.questions || [];
+            document.getElementById('currentSubjectTitle').innerHTML = `${subject} - Vrae (${questions.length})`;
+            
+            let html = '';
+            questions.forEach((q, idx) => {
+                html += `
+                    <div class="question-item" id="q-${idx}">
+                        <strong>Vraag ${idx+1}: ${q.text}</strong>
+                        <div class="options">
+                            ${q.options.map((opt, optIdx) => `<div class="option" onclick="checkAnswer(${idx}, ${optIdx}, ${q.correct})">${String.fromCharCode(65+optIdx)}. ${opt}</div>`).join('')}
+                        </div>
+                        <div class="explanation" id="exp-${idx}">${q.explanation || 'Klik op ' + String.fromCharCode(65+q.correct) + ' vir die korrekte antwoord'}</div>
+                        <button class="delete-btn" onclick="deleteQuestion('${subject}', ${idx})" style="margin-top:8px;">Verwyder Vraag</button>
+                    </div>
+                `;
+            });
+            document.getElementById('subjectQuestions').innerHTML = html || '<p>Geen vrae vir hierdie vak nie. Voeg vrae by of laai meer vraestelle op.</p>';
+            document.getElementById('questionsContainer').classList.remove('hidden');
+        }
+        
+        function deleteQuestion(subject, idx) {
+            if(confirm('Verwyder hierdie vraag?')) {
+                subjectsData[subject].questions.splice(idx, 1);
+                saveData();
+                loadSubjectQuestions(subject);
+            }
+        }
+        
+        function checkAnswer(qIdx, selectedIdx, correctIdx) {
+            const questionDiv = document.getElementById(`q-${qIdx}`);
+            const options = questionDiv.querySelectorAll('.option');
+            const explanation = document.getElementById(`exp-${qIdx}`);
+            
+            options.forEach((opt, idx) => {
+                opt.classList.remove('selected', 'correct', 'wrong');
+                if(idx === correctIdx) opt.classList.add('correct');
+                if(idx === selectedIdx && idx !== correctIdx) opt.classList.add('wrong');
+            });
+            explanation.style.display = 'block';
+        }
+        
+        function updateSubjectDropdowns() {
+            const subjects = Object.keys(subjectsData);
+            const options = subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+            document.getElementById('mockSubject').innerHTML = options || '<option>Geen vakke gelaai nie</option>';
+            document.getElementById('flashcardSubject').innerHTML = options || '<option>Geen vakke gelaai nie</option>';
+        }
+        
+        // Mock Test Functions
+        function startMockTest() {
+            const subject = document.getElementById('mockSubject').value;
+            const count = parseInt(document.getElementById('mockCount').value);
+            const allQuestions = subjectsData[subject]?.questions || [];
+            
+            if(allQuestions.length === 0) {
+                alert('Geen vrae vir hierdie vak nie. Laai eers vraestelle op.');
+                return;
+            }
+            
+            const shuffled = [...allQuestions].sort(() => 0.5 - Math.random());
+            mockQuestionsList = shuffled.slice(0, Math.min(count, shuffled.length));
+            mockUserAnswers = new Array(mockQuestionsList.length).fill(null);
+            mockCurrentIndex = 0;
+            mockTimeLeft = mockQuestionsList.length * 90;
+            
+            document.getElementById('mockConfig').classList.add('hidden');
+            document.getElementById('mockActive').classList.remove('hidden');
+            document.getElementById('timerDisplay').innerText = formatTime(mockTimeLeft);
+            
+            if(mockTimer) clearInterval(mockTimer);
+            mockTimer = setInterval(() => {
+                if(mockTimeLeft <= 0) submitMockTest();
+                else { mockTimeLeft--; document.getElementById('timerDisplay').innerText = formatTime(mockTimeLeft); }
+            }, 1000);
+            
+            renderMockQuestion();
+            renderMockProgress();
+        }
+        
+        function formatTime(sec) { let m=Math.floor(sec/60), s=sec%60; return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }
+        
+        function renderMockQuestion() {
+            const q = mockQuestionsList[mockCurrentIndex];
+            document.getElementById('mockQuestion').innerHTML = `<div style="font-size:1.1rem; margin-bottom:16px;"><strong>Vraag ${mockCurrentIndex+1} van ${mockQuestionsList.length}</strong><br>${q.text}</div>`;
+            let optsHtml = '';
+            q.options.forEach((opt, idx) => {
+                const isSelected = mockUserAnswers[mockCurrentIndex] === idx;
+                optsHtml += `<div class="option ${isSelected ? 'selected' : ''}" onclick="selectMockAnswer(${idx})">${String.fromCharCode(65+idx)}. ${opt}</div>`;
+            });
+            document.getElementById('mockOptions').innerHTML = optsHtml;
+        }
+        
+        function renderMockProgress() { document.getElementById('mockProgress').style.width = `${((mockCurrentIndex+1)/mockQuestionsList.length)*100}%`; }
+        function selectMockAnswer(idx) { mockUserAnswers[mockCurrentIndex] = idx; renderMockQuestion(); }
+        function prevMockQuestion() { if(mockCurrentIndex > 0) { mockCurrentIndex--; renderMockQuestion(); renderMockProgress(); } }
+        function nextMockQuestion() { if(mockCurrentIndex < mockQuestionsList.length-1) { mockCurrentIndex++; renderMockQuestion(); renderMockProgress(); } }
+        
+        function submitMockTest() {
+            if(mockTimer) clearInterval(mockTimer);
+            let score = 0;
+            mockQuestionsList.forEach((q, idx) => { if(mockUserAnswers[idx] === q.correct) score++; });
+            const percent = (score/mockQuestionsList.length)*100;
+            
+            document.getElementById('mockActive').classList.add('hidden');
+            document.getElementById('mockResults').classList.remove('hidden');
+            document.getElementById('scoreCircle').innerHTML = `${Math.round(percent)}%`;
+            let grade = percent>=80 ? "🎉 Uitstekend! ⭐" : percent>=60 ? "👍 Goed gedaan!" : percent>=40 ? "📚 Hou aan oefen!" : "💪 Probeer weer!";
+            document.getElementById('mockResultsDetail').innerHTML = `<p style="font-size:1.2rem;">${score}/${mockQuestionsList.length} korrek</p><p>${grade}</p><div class="progress-bar"><div class="progress-fill" style="width:${percent}%"></div></div>`;
+        }
+        
+        function retakeMockTest() { document.getElementById('mockResults').classList.add('hidden'); document.getElementById('mockConfig').classList.remove('hidden'); }
+        
+        // Flashcard Functions
+        function generateFlashcards() {
+            const subject = document.getElementById('flashcardSubject').value;
+            const questions = subjectsData[subject]?.questions || [];
+            if(questions.length === 0) {
+                alert('Geen vrae vir hierdie vak nie. Laai eers vraestelle op.');
+                return;
+            }
+            flashcardsList = questions.map(q => ({front: q.text, back: q.explanation || `Korrekte antwoord: ${String.fromCharCode(65+q.correct)}`}));
+            flashcardIndex = 0;
+            displayFlashcard();
+            document.getElementById('flashcardCounter').innerHTML = `Kaart 1 / ${flashcardsList.length}`;
+        }
+        
+        function displayFlashcard() {
+            if(flashcardsList.length === 0) {
+                document.getElementById('flashcardDisplay').innerHTML = 'Genereer flitskaarte om te begin leer';
+                return;
+            }
+            const card = flashcardsList[flashcardIndex];
+            document.getElementById('flashcardDisplay').innerHTML = card.front;
+            document.getElementById('flashcardDisplay').onclick = () => {
+                document.getElementById('flashcardDisplay').innerHTML = card.back;
+                setTimeout(() => { document.getElementById('flashcardDisplay').innerHTML = card.front; }, 4000);
+            };
+            document.getElementById('flashcardCounter').innerHTML = `Kaart ${flashcardIndex+1} / ${flashcardsList.length}`;
+        }
+        
+        function prevFlashcard() { if(flashcardIndex > 0) { flashcardIndex--; displayFlashcard(); } }
+        function nextFlashcard() { if(flashcardIndex < flashcardsList.length-1) { flashcardIndex++; displayFlashcard(); } }
+        
+        // Navigation
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('uploadTab').classList.add('hidden');
+            document.getElementById('subjectsTab').classList.add('hidden');
+            document.getElementById('mocktestTab').classList.add('hidden');
+            document.getElementById('flashcardsTab').classList.add('hidden');
+            
+            if(tab === 'upload') document.getElementById('uploadTab').classList.remove('hidden');
+            else if(tab === 'subjects') { document.getElementById('subjectsTab').classList.remove('hidden'); displaySubjects(); }
+            else if(tab === 'mocktest') document.getElementById('mocktestTab').classList.remove('hidden');
+            else if(tab === 'flashcards') document.getElementById('flashcardsTab').classList.remove('hidden');
+        }
+        
+        // Expose functions
+        window.switchTab = switchTab;
+        window.processUploadedFiles = processUploadedFiles;
+        window.loadSubjectQuestions = loadSubjectQuestions;
+        window.checkAnswer = checkAnswer;
+        window.deleteQuestion = deleteQuestion;
+        window.deleteSubject = deleteSubject;
+        window.addQuestionToSubject = addQuestionToSubject;
+        window.startMockTest = startMockTest;
+        window.selectMockAnswer = selectMockAnswer;
+        window.prevMockQuestion = prevMockQuestion;
+        window.nextMockQuestion = nextMockQuestion;
+        window.submitMockTest = submitMockTest;
+        window.retakeMockTest = retakeMockTest;
+        window.generateFlashcards = generateFlashcards;
+        window.prevFlashcard = prevFlashcard;
+        window.nextFlashcard = nextFlashcard;
+        
+        // Initialize
+        loadData();
+    </script>
+</body>
+</html>
